@@ -4,26 +4,23 @@ declare(strict_types=1);
 
 namespace Bare\Controllers;
 
+use Laminas\Diactoros\Response\HtmlResponse;
 use League\Plates\Engine;
 
 /**
- * Class BaseController
- *
- * This class serves as the base controller for other controllers in the
- * application. It provides common functionality and properties that can be
- * used by derived controllers.
- *
- * @package Bare\Controllers
+ * Base class for controllers that render templates.
  */
-class BaseController
+abstract class BaseController
 {
-    /**
-     * BaseController constructor.
-     *
-     * @param \League\Plates\Engine $view
-     * The Plates engine instance for rendering views.
-     */
-    public function __construct(protected Engine $view)
+    public function __construct(protected readonly Engine $view)
     {
+    }
+
+    protected function render(
+        string $template,
+        array $data = [],
+        int $status = 200
+    ): HtmlResponse {
+        return new HtmlResponse($this->view->render($template, $data), $status);
     }
 }

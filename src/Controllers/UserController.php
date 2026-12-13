@@ -9,90 +9,77 @@ use Bare\Controllers\BaseController;
 use Bare\Enum\FlashMessageType;
 use Bare\Forms\Form;
 use Bare\Services\FlashMessageService;
-use Laminas\Diactoros\Response\RedirectResponse;
-use Laminas\Diactoros\ServerRequest;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Laminas\Diactoros\Response\HtmlResponse;
 use Laminas\Diactoros\Response\JsonResponse;
+use Laminas\Diactoros\Response\RedirectResponse;
 use League\Plates\Engine;
+use Psr\Http\Message\ServerRequestInterface;
 
 class UserController extends BaseController
 {
+    /**
+     * Longest password, in bytes, that bcrypt takes into account.
+     */
+    private const MAX_PASSWORD_BYTES = 72;
+
     public function __construct(
         Engine $view,
-        readonly protected FlashMessageService $flashMessageService
+        private readonly FlashMessageService $flashMessages
     ) {
         parent::__construct($view);
     }
 
+    /**
+     * This endpoint is public: only expose what anyone may see.
+     */
     public function index(): JsonResponse
     {
-        return new JsonResponse(User::all());
+        return new JsonResponse(User::query()->get(['id', 'name'])->toArray());
     }
 
     public function create(): HtmlResponse
     {
-        // Render the form.
-        $form = $this->view->render(
-            'user/create',
-            ['form' => $this->createForm()]
-        );
-
-        return new HtmlResponse($form);
+        return $this->render('user/create', ['form' => $this->createForm()]);
     }
 
-    public function store(ServerRequest $request): HtmlResponse|RedirectResponse
+    public function store(ServerRequestInterface $request): HtmlResponse|RedirectResponse
     {
-        $form = $this->createForm();
-        $data = $request->getParsedBody();
-        $form->setData($data);
+        $form = $this->createForm()->setData((array) $request->getParsedBody());
 
-        if ($form->validate()) {
-            $data = $form->getData();
-            $user = new User();
-            $user->name = $data['name'];
-            $user->email = $data['email'];
-            $user->password = md5($data['password']);
-            $user->save();
-
-            $this->flashMessageService->add(
-                FlashMessageType::SUCCESS,
-                "User created successfully"
-            );
-        } else {
-            $this->flashMessageService->add(FlashMessageType::ERROR, 'Something went wrong.');
-            // Pass errors to the template
-            $errors = $form->getErrors();
-            $this->view->addData(['errors' => $errors]);
-
-            return new HtmlResponse(
-                $this->view->render(
-                    'user/create',
-                    ['form' => $this->createForm()]
-                )
-            );
+        if ($form->validate() && strlen($form->getData()['password']) > self::MAX_PASSWORD_BYTES) {
+            $form->addError('password', 'This password is too long.');
         }
 
-        // Render the form.
-        return new RedirectResponse('/user/create');
+        if ($form->isValid()) {
+            $data = $form->getData();
+
+            try {
+                User::create([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'password' => password_hash($data['password'], PASSWORD_DEFAULT),
+                ]);
+
+                $this->flashMessages->add(FlashMessageType::SUCCESS, 'User created successfully.');
+
+                return new RedirectResponse('/user/create');
+            } catch (UniqueConstraintViolationException) {
+                $form->addError('email', 'This email address is already used.');
+            }
+        }
+
+        $this->flashMessages->add(FlashMessageType::ERROR, 'Please correct the errors below.');
+
+        return $this->render('user/create', ['form' => $form], 422);
     }
 
-    /**
-     * Create and return a form instance.
-     *
-     * @return Form
-     */
     private function createForm(): Form
     {
-        $form = new Form();
-        $form
-          ->addField('name', 'text', ['label' => 'Name', 'required' => true])
-          ->addField('email', 'email', ['label' => 'Email', 'required' => true])
-          ->addField('password', 'password', [
-            'label' => 'Password',
-            'required' => true,
-          ])
-        ->addField('submit', 'submit', ['label' => 'Submit']);
-
-        return $form;
+        return (new Form())
+            ->addField('name', 'text', ['label' => 'Name', 'required' => true, 'max' => 255])
+            ->addField('email', 'email', ['label' => 'Email', 'required' => true, 'max' => 255])
+            ->addField('password', 'password', ['label' => 'Password', 'required' => true, 'min' => 8])
+            ->addField('submit', 'submit', ['label' => 'Submit']);
     }
 }

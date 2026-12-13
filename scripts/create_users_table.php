@@ -1,19 +1,34 @@
 <?php
+
 /**
- * This is jus an example of how to create a table using the Capsule ORM.
+ * Example of creating a table with the Capsule schema builder.
+ *
+ * Usage: php scripts/create_users_table.php
  */
 
-use Illuminate\Database\Capsule\Manager as Capsule;
+declare(strict_types=1);
 
-try {
-    Capsule::schema()->dropIfExists('users');
-    Capsule::schema()->create('users', function ($table) {
-        $table->increments('id');
-        $table->string('email')->unique();
-        $table->string('name');
-        $table->string('password');
-        $table->timestamps();
-    });
-} catch (\Exception $e) {
-    echo $e->getMessage();
+use Bare\Database\Database;
+use Dotenv\Dotenv;
+use Illuminate\Database\Capsule\Manager as Capsule;
+use Illuminate\Database\Schema\Blueprint;
+
+require_once __DIR__ . '/../vendor/autoload.php';
+
+Dotenv::createImmutable(__DIR__ . '/..')->safeLoad();
+new Database();
+
+if (Capsule::schema()->hasTable('users')) {
+    echo "The users table already exists, nothing to do.\n";
+    exit(0);
 }
+
+Capsule::schema()->create('users', static function (Blueprint $table): void {
+    $table->increments('id');
+    $table->string('email')->unique();
+    $table->string('name');
+    $table->string('password');
+    $table->timestamps();
+});
+
+echo "Users table created.\n";

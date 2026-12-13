@@ -11,6 +11,6 @@ class HomeController extends BaseController
 {
     public function index(): HtmlResponse
     {
-        return new HtmlResponse($this->view->render('home'));
+        return $this->render('home');
     }
 }

@@ -1,10 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Bare\Enum;
 
 /**
- * Class FlashMessageType
- *
  * This enum represents the flash message types.
  *
  * @package Bare\Enum

@@ -1,9 +1,10 @@
+Options -Indexes
+
 <IfModule mod_rewrite.c>
     RewriteEngine On
-    # Allow access to assets (CSS, JS, images, fonts)
-    RewriteCond %{REQUEST_URI} !^public/assets/ [NC]
 
+    # Serve existing files directly, send everything else to the front controller.
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteRule ^(.*)$ index.php [QSA,L]
+    RewriteRule ^ index.php [QSA,L]
 </IfModule>

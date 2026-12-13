@@ -1,10 +1,10 @@
-<?php declare(strict_types=1);
+<?php
+
+declare(strict_types=1);
 
 use App\Controllers\UserController;
+use Bare\Routing\RouteBuilder;
 
-return function ($router, $container) {
-    $router->get(
-      'api/users',
-      [$container->get(UserController::class), 'index']
-    );
+return static function (RouteBuilder $router): void {
+    $router->get('/api/users', [UserController::class, 'index']);
 };

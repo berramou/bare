@@ -454,15 +454,10 @@
 
     <div class="code-block">
                 <pre>
-// Simple Bare application
-$app = new \Bare\App();
-
-$app->get('/', function() {
-    return 'Hello World!';
-});
-
-$app->run();
-                </pre>
+// routes/web.php
+return static function (RouteBuilder $router): void {
+    $router-&gt;get('/', [HomeController::class, 'index']);
+};</pre>
     </div>
   </div>
 </section>
@@ -514,8 +509,8 @@ $app->run();
             <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
           </svg>
         </div>
-        <h3>Zero Dependencies</h3>
-        <p>Standalone framework with no external requirements</p>
+        <h3>Small Footprint</h3>
+        <p>Built on a few proven PHP League, Laminas and Illuminate packages</p>
       </div>
 
       <!-- Feature 5 -->
@@ -528,7 +523,7 @@ $app->run();
           </svg>
         </div>
         <h3>Flexible Views</h3>
-        <p>Use any template engine or go template-free</p>
+        <p>Plain PHP templates powered by Plates</p>
       </div>
 
       <!-- Feature 6 -->
@@ -553,30 +548,29 @@ $app->run();
 
     <div class="tabs">
       <div class="tab-list">
-        <div class="tab-trigger active" onclick="showTab('composer')">Using Composer</div>
+        <div class="tab-trigger active" onclick="showTab('composer')">Using Git</div>
         <div class="tab-trigger" onclick="showTab('manual')">Manual Download</div>
       </div>
 
       <div id="composer" class="tab-content active">
         <div class="code-block">
-          <pre>composer require bare/framework</pre>
+          <pre>git clone https://github.com/berramou/bare.git
+cd bare
+composer install</pre>
         </div>
         <p style="margin: 1rem 0; color: var(--text-light);">
-          After installation, create your index.php file to bootstrap your application:
+          Then add a controller for your page:
         </p>
         <div class="code-block">
                         <pre>
-// Example index.php
-require 'vendor/autoload.php';
-
-$app = new \Bare\App();
-
-// Define your routes
-$app->get('/hello/{name}', function($name) {
-    return "Hello, {$name}!";
-});
-
-$app->run();</pre>
+// src/Controllers/HomeController.php
+class HomeController extends BaseController
+{
+    public function index(): HtmlResponse
+    {
+        return $this-&gt;render('home');
+    }
+}</pre>
         </div>
       </div>
 
@@ -588,16 +582,14 @@ $app->run();</pre>
           <button class="btn btn-primary">Download Latest Release</button>
         </div>
         <p style="margin: 1rem 0; color: var(--text-light);">
-          Include the autoloader in your index.php:
+          Run <code>composer install</code>, then point your web root to <code>public/</code>:
         </p>
         <div class="code-block">
                         <pre>
-// Example index.php
-require 'path/to/bare/autoload.php';
+// public/index.php
+require_once __DIR__ . '/../vendor/autoload.php';
 
-$app = new \Bare\App();
-// Your application code...
-$app->run();</pre>
+(new \Bare\Application())-&gt;handleRequest();</pre>
         </div>
       </div>
     </div>

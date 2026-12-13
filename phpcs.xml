@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<ruleset name="Bare">
+    <file>config</file>
+    <file>core</file>
+    <file>public/index.php</file>
+    <file>routes</file>
+    <file>scripts</file>
+    <file>src</file>
+    <arg name="extensions" value="php"/>
+    <arg value="p"/>
+    <rule ref="PSR12"/>
+</ruleset>

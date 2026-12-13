@@ -7,64 +7,43 @@ namespace Bare\Services;
 use Bare\Enum\FlashMessageType;
 
 /**
- * Class FlashMessageService
+ * Messages kept in the session until they are displayed once.
  *
- * Manages flash messages by storing them in the session
- * for the next request and retrieving them for the current request.
- *
- * @package Bare\Services
+ * A message survives redirects, and can also be shown by the request that
+ * created it. The session is started by SessionMiddleware.
  */
 class FlashMessageService
 {
-    /**
-     * FlashMessageService constructor.
-     *
-     * Starts the session if it is not already started.
-     */
-    public function __construct()
-    {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-    }
+    private const KEY = 'flash';
 
-    /**
-     * Adds a flash message for the next request.
-     *
-     * @param FlashMessageType $type
-     *   The type of the flash message (e.g., 'success', 'error').
-     * @param string $message
-     *   The flash message content.
-     *
-     * @return void
-     */
     public function add(FlashMessageType $type, string $message): void
     {
-        $_SESSION['flash'][$type->value][] = $message;
+        $_SESSION[self::KEY][$type->value][] = $message;
     }
 
     /**
-     * Gets flash messages of a specific type from the previous request.
+     * Returns and removes the messages of one type.
      *
-     * @param FlashMessageType $type
-     *   The type of the flash messages to retrieve.
-     *
-     * @return array
-     *   An array of flash messages of the specified type.
+     * @return list<string>
      */
     public function get(FlashMessageType $type): array
     {
-        return $_SESSION['flash_next'][$type->value] ?? [];
+        $messages = $_SESSION[self::KEY][$type->value] ?? [];
+        unset($_SESSION[self::KEY][$type->value]);
+
+        return $messages;
     }
 
     /**
-     * Gets all flash messages from the previous request.
+     * Returns and removes all the messages.
      *
-     * @return array
-     *   An array of all flash messages.
+     * @return array<string, list<string>>
      */
     public function all(): array
     {
-        return $_SESSION['flash_next'] ?? [];
+        $messages = $_SESSION[self::KEY] ?? [];
+        unset($_SESSION[self::KEY]);
+
+        return $messages;
     }
 }

@@ -12,6 +12,8 @@
 - Dependency Injection with `League\Container`
 - `.env` support for configuration
 - PSR-7 & PSR-15 middleware compatibility
+- CSRF protection on every POST/PUT/PATCH/DELETE request
+- Escaped form rendering and server side validation
 - Asset management for CSS, JS, and images
 
 ---
@@ -36,6 +38,8 @@ lando composer install
 
 ### 4. Configure environment variables
 Copy `.env.example` to `.env` and update the database credentials as needed.
+The database is optional: remove the `DB_*` lines if your pages do not need one.
+Set `APP_DEBUG=true` locally to see error details. Never enable it in production.
 
 ### 5. Start the development server
 ```sh
@@ -46,16 +50,15 @@ lando start
 
 ## 📜 Routing Example
 
-Routes are defined in the `/routes` directory (e.g., `web.php`, `api.php`, etc.).
+Routes are defined in the `/routes` directory (`web.php`, `api.php`, etc.).
+Controllers are only created when their route matches.
 
-Example of `routes/web.php`:
 ```php
-use Bare\Routing\RouteBuilder;
 use App\Controllers\HomeController;
+use Bare\Routing\RouteBuilder;
 
-return function ($router, $container) {
-    // Home page route
-    $router->get('/', [$container->get(HomeController::class), 'index']);
+return static function (RouteBuilder $router): void {
+    $router->get('/', [HomeController::class, 'index']);
 };
 ```
 
@@ -64,57 +67,75 @@ return function ($router, $container) {
 ## 📌 Example: Creating a Controller, Route, and Form
 
 ### 1. Create a Controller
-Create a new controller in the `app/Controllers` directory.
+Create it in `src/Controllers`. Constructor dependencies are injected automatically.
 
 ```php
 <?php
 
+declare(strict_types=1);
+
 namespace App\Controllers;
 
+use Bare\Controllers\BaseController;
+use Bare\Forms\Form;
 use Laminas\Diactoros\Response\HtmlResponse;
-use Bare\Core\BaseController;
+use Laminas\Diactoros\Response\RedirectResponse;
 use Psr\Http\Message\ServerRequestInterface;
 
-class FormController extends BaseController
+class ContactController extends BaseController
 {
-    public function showForm(): HtmlResponse
+    public function show(): HtmlResponse
     {
-        // Instantiate the form class.
-        $form = new Form();
+        return $this->render('form/contact', ['form' => $this->createForm()]);
+    }
 
-        // Add fields to the form.
-        $form->addField('name', 'text', ['label' => 'Name', 'required' => true])
-             ->addField('email', 'email', ['label' => 'Email', 'required' => true])
-             ->addField('submit', 'submit', ['label' => 'Submit']);
+    public function submit(ServerRequestInterface $request): HtmlResponse|RedirectResponse
+    {
+        $form = $this->createForm()->setData((array) $request->getParsedBody());
 
-        // Render the form view.
-        return $this->view->render('form/some-form', ['form' => $form]);
+        if (!$form->validate()) {
+            return $this->render('form/contact', ['form' => $form], 422);
+        }
+
+        // Use $form->getData() here.
+
+        return new RedirectResponse('/contact');
+    }
+
+    private function createForm(): Form
+    {
+        return (new Form())
+            ->addField('name', 'text', ['label' => 'Name', 'required' => true, 'max' => 255])
+            ->addField('email', 'email', ['label' => 'Email', 'required' => true])
+            ->addField('submit', 'submit', ['label' => 'Submit']);
     }
 }
 ```
 
----
+Field types: `text`, `email`, `password`, `textarea`, `select`, `radio`, `checkbox`, `submit`.
+Options: `label`, `required`, `min`, `max`, `choices`.
 
-### 2. Define a Route
-Add a new route in the `routes/web.php` file.
+### 2. Define the Routes
+In `routes/web.php`:
 
 ```php
-return function ($router, $container) {
-    // Form example route
-    $router->get('/form/example', [$container->get(FormController::class), 'showForm']);
-};
+$router->get('/contact', [ContactController::class, 'show']);
+$router->post('/contact', [ContactController::class, 'submit']);
 ```
 
----
-
 ### 3. Create the Form View
-Create the form template in `resources/templates/form/some-form.php`.
+In `resources/templates/form/contact.php`:
 
 ```php
-<form method="POST" action="/form/example">
+<?php $this->layout('layouts/default', ['title' => 'Contact']); ?>
+
+<form method="POST" action="/contact">
     <?= $form->render() ?>
 </form>
 ```
+
+`$form->render()` includes the CSRF token. For a hand written form or an AJAX call,
+send `Bare\Security\Csrf::token()` as the `csrf_token` field or the `X-CSRF-Token` header.
 
 ---
 
@@ -124,6 +145,7 @@ Create the form template in `resources/templates/form/some-form.php`.
 - Open your browser and visit `https://bare.lndo.site`.
 
 For additional details, check the `src` folder for controllers, models, and services.
+Check the coding style (PSR-12) with `composer lint`.
 
 ---
 
