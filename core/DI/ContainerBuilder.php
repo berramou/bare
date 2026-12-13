@@ -10,6 +10,7 @@ use Bare\Database\Database;
 use Bare\Security\Csrf;
 use Bare\Services\FlashMessageService;
 use Bare\Support\Env;
+use Bare\Support\Url;
 use League\Container\Container;
 use League\Container\ReflectionContainer;
 use League\Plates\Engine;
@@ -46,6 +47,7 @@ class ContainerBuilder
                     'asset',
                     static fn (string $path): string => '/assets' . $path
                 );
+                $templates->registerFunction('url', Url::to(...));
                 $templates->registerFunction(
                     'flashMessages',
                     static fn (): array => $container->get(FlashMessageService::class)->all()

@@ -183,8 +183,21 @@ send `Bare\Security\Csrf::token()` as the `csrf_token` field or the `X-CSRF-Toke
 - Open your browser and visit `https://bare.lndo.site`.
 
 For additional details, check the `src` folder for controllers, models, and services.
-Check the coding style (PSR-12) with `composer lint`.
+Run the tests with `composer test`, and check the coding style (PSR-12) with `composer lint`.
+The tests use their own temporary SQLite database, so they need the `pdo_sqlite` extension.
+
+Pages are sent with a strict Content-Security-Policy: put scripts and styles in files under
+`public/assets`, not inline. The policy is defined in `core/Application.php`.
+
+To build full links, set `APP_URL` in `.env` and use `$this->url('/path')` in templates or
+`Bare\Support\Url::to('/path')` in PHP.
 
 ---
 
 Happy coding! 🚀
+
+---
+
+## 📄 License
+
+[MIT](LICENSE)

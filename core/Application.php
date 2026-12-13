@@ -30,6 +30,12 @@ class Application
         'X-Content-Type-Options' => 'nosniff',
         'X-Frame-Options' => 'SAMEORIGIN',
         'Referrer-Policy' => 'strict-origin-when-cross-origin',
+        // Only our own files, plus Google Fonts. No inline script or style.
+        'Content-Security-Policy' => "default-src 'self'; "
+            . "style-src 'self' https://fonts.googleapis.com; "
+            . "font-src 'self' https://fonts.gstatic.com; "
+            . "img-src 'self' data:; object-src 'none'; base-uri 'self'; "
+            . "form-action 'self'; frame-ancestors 'self'",
     ];
 
     private readonly bool $debug;
@@ -70,7 +76,17 @@ class Application
      */
     public function handleRequest(): void
     {
-        $response = $this->dispatch(ServerRequestFactory::fromGlobals());
+        (new SapiEmitter())->emit($this->handle(ServerRequestFactory::fromGlobals()));
+    }
+
+    /**
+     * Builds the response of a request, without sending it.
+     *
+     * Use one Application per request.
+     */
+    public function handle(ServerRequestInterface $request): ResponseInterface
+    {
+        $response = $this->dispatch($request);
 
         foreach (self::SECURITY_HEADERS as $name => $value) {
             if (!$response->hasHeader($name)) {
@@ -78,7 +94,7 @@ class Application
             }
         }
 
-        (new SapiEmitter())->emit($response);
+        return $response;
     }
 
     /**

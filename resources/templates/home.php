@@ -4,406 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bare PHP Framework</title>
-  <style>
-    /* Base styles */
-    @import url('https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500;600;700&display=swap');
-
-    :root {
-      --primary-color: #3b82f6;
-      --primary-dark: #1e3a8a;
-      --text-color: #1f2937;
-      --text-light: #6b7280;
-      --bg-light: #f9fafb;
-      --border-light: #e5e7eb;
-    }
-
-    * {
-      margin: 0;
-      padding: 0;
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
-      color: var(--text-color);
-      line-height: 1.5;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 1200px;
-      margin: 0 auto;
-      padding: 0 1rem;
-    }
-
-    /* Header */
-    header {
-      border-bottom: 1px solid var(--border-light);
-      padding: 1rem 0;
-    }
-
-    .header-content {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-
-    .logo {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-weight: 600;
-      font-size: 1.25rem;
-    }
-
-    .logo-icon {
-      width: 1.5rem;
-      height: 1.5rem;
-      background-color: var(--primary-color);
-      border-radius: 0.375rem;
-    }
-
-    nav {
-      display: none;
-    }
-
-    .cta-buttons {
-      display: flex;
-      gap: 1rem;
-      align-items: center;
-    }
-
-    .github-icon {
-      color: var(--text-light);
-    }
-
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.875rem;
-      font-weight: 500;
-      padding: 0.5rem 1rem;
-      border-radius: 0.375rem;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-
-    .btn-outline {
-      border: 1px solid var(--border-light);
-      background: transparent;
-    }
-
-    .btn-outline:hover {
-      background-color: var(--bg-light);
-    }
-
-    .btn-primary {
-      background-color: var(--primary-color);
-      color: white;
-      border: none;
-    }
-
-    .btn-primary:hover {
-      background-color: #2563eb;
-    }
-
-    /* Hero Section */
-    .hero {
-      padding: 5rem 0;
-      text-align: center;
-    }
-
-    .hero h1 {
-      font-size: 2.5rem;
-      font-weight: 700;
-      margin-bottom: 1.5rem;
-      background: linear-gradient(to right, var(--primary-dark), var(--primary-color));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .hero p {
-      font-size: 1.25rem;
-      color: var(--text-light);
-      max-width: 42rem;
-      margin: 0 auto 2.5rem;
-    }
-
-    .hero-buttons {
-      display: flex;
-      flex-direction: column;
-      gap: 1rem;
-      justify-content: center;
-      margin-bottom: 4rem;
-    }
-
-    .code-block {
-      background-color: var(--bg-light);
-      border: 1px solid var(--border-light);
-      border-radius: 0.5rem;
-      padding: 1.5rem;
-      font-family: 'Roboto Mono', monospace;
-      font-size: 0.875rem;
-      text-align: left;
-      max-width: 32rem;
-      margin: 0 auto;
-      overflow-x: auto;
-    }
-
-    /* Features Section */
-    .features {
-      padding: 5rem 0;
-      background-color: var(--bg-light);
-    }
-
-    .features h2 {
-      font-size: 2rem;
-      font-weight: 700;
-      text-align: center;
-      margin-bottom: 4rem;
-      background: linear-gradient(to right, var(--primary-dark), var(--primary-color));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .features-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 2rem;
-    }
-
-    .feature-card {
-      background-color: white;
-      padding: 1.5rem;
-      border-radius: 0.5rem;
-      border: 1px solid var(--border-light);
-      transition: all 0.2s;
-    }
-
-    .feature-card:hover {
-      border-color: rgba(59, 130, 246, 0.3);
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
-    }
-
-    .feature-icon {
-      color: var(--primary-color);
-      margin-bottom: 1rem;
-    }
-
-    .feature-card h3 {
-      font-size: 1.25rem;
-      font-weight: 600;
-      margin-bottom: 0.5rem;
-    }
-
-    .feature-card p {
-      color: var(--text-light);
-    }
-
-    /* Get Started Section */
-    .get-started {
-      padding: 5rem 0;
-    }
-
-    .get-started h2 {
-      font-size: 2rem;
-      font-weight: 700;
-      text-align: center;
-      margin-bottom: 1.5rem;
-      background: linear-gradient(to right, var(--primary-dark), var(--primary-color));
-      -webkit-background-clip: text;
-      background-clip: text;
-      color: transparent;
-    }
-
-    .get-started-desc {
-      font-size: 1.25rem;
-      color: var(--text-light);
-      text-align: center;
-      max-width: 42rem;
-      margin: 0 auto 3rem;
-    }
-
-    .tabs {
-      max-width: 42rem;
-      margin: 0 auto;
-    }
-
-    .tab-list {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 0.5rem;
-      margin-bottom: 2rem;
-      background-color: var(--bg-light);
-      padding: 0.25rem;
-      border-radius: 0.5rem;
-    }
-
-    .tab-trigger {
-      padding: 0.75rem;
-      text-align: center;
-      font-size: 0.875rem;
-      font-weight: 500;
-      border-radius: 0.375rem;
-      cursor: pointer;
-    }
-
-    .tab-trigger.active {
-      background-color: white;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
-    }
-
-    .tab-content {
-      display: none;
-    }
-
-    .tab-content.active {
-      display: block;
-    }
-
-    .get-started-buttons {
-      display: flex;
-      justify-content: center;
-      gap: 1rem;
-      margin-top: 3rem;
-    }
-
-    /* Footer */
-    footer {
-      background-color: var(--bg-light);
-      border-top: 1px solid var(--border-light);
-      padding: 3rem 0;
-    }
-
-    .footer-top {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 2rem;
-    }
-
-    .footer-logo {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem;
-      font-weight: 600;
-      margin-bottom: 1rem;
-    }
-
-    .footer-logo-icon {
-      width: 1.25rem;
-      height: 1.25rem;
-      background-color: var(--primary-color);
-      border-radius: 0.375rem;
-    }
-
-    .social-links {
-      display: flex;
-      gap: 1.5rem;
-    }
-
-    .social-icon {
-      color: var(--text-light);
-      transition: color 0.2s;
-    }
-
-    .social-icon:hover {
-      color: var(--primary-color);
-    }
-
-    .footer-bottom {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 1rem;
-      text-align: center;
-      padding-top: 2rem;
-      border-top: 1px solid var(--border-light);
-    }
-
-    .copyright {
-      font-size: 0.875rem;
-      color: var(--text-light);
-    }
-
-    .footer-links {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 1rem;
-      font-size: 0.875rem;
-      color: var(--text-light);
-    }
-
-    .footer-link {
-      transition: color 0.2s;
-    }
-
-    .footer-link:hover {
-      color: var(--primary-color);
-    }
-
-    .made-with-love {
-      display: flex;
-      align-items: center;
-      font-size: 0.875rem;
-      color: var(--text-light);
-    }
-
-    .heart-icon {
-      color: #ef4444;
-      margin: 0 0.25rem;
-    }
-
-    /* Responsive Styles */
-    @media (min-width: 768px) {
-      nav {
-        display: flex;
-        gap: 2rem;
-      }
-
-      .nav-link {
-        font-size: 0.875rem;
-        color: var(--text-light);
-        transition: color 0.2s;
-      }
-
-      .nav-link:hover {
-        color: var(--primary-color);
-      }
-
-      .hero-buttons {
-        flex-direction: row;
-      }
-
-      .features-grid {
-        grid-template-columns: repeat(2, 1fr);
-      }
-
-      .footer-top {
-        flex-direction: row;
-      }
-
-      .footer-logo {
-        margin-bottom: 0;
-      }
-
-      .footer-bottom {
-        flex-direction: row;
-        justify-content: space-between;
-      }
-    }
-
-    @media (min-width: 1024px) {
-      .features-grid {
-        grid-template-columns: repeat(3, 1fr);
-      }
-    }
-  </style>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@300;400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="<?= $this->asset('/css/home.css') ?>">
+  <link rel="icon" href="<?= $this->asset('/images/favicon.ico') ?>">
+  <script src="<?= $this->asset('/js/home.js') ?>" defer></script>
 </head>
 <body>
 <!-- Header -->
@@ -418,18 +22,18 @@
       <nav>
         <a href="#features" class="nav-link">Features</a>
         <a href="#get-started" class="nav-link">Documentation</a>
-        <a href="#" class="nav-link">Community</a>
+        <a href="https://github.com/berramou/bare" class="nav-link">Community</a>
       </nav>
 
       <div class="cta-buttons">
-        <a href="#" class="github-icon">
+        <a href="https://github.com/berramou/bare" class="github-icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
             <path d="M9 18c-4.51 2-5-2-7-2"></path>
           </svg>
         </a>
-        <button class="btn btn-outline">Download</button>
-        <button class="btn btn-primary">Get Started</button>
+        <a href="https://github.com/berramou/bare" class="btn btn-outline">Download</a>
+        <a href="#get-started" class="btn btn-primary">Get Started</a>
       </div>
     </div>
   </div>
@@ -442,14 +46,14 @@
     <p>A lightweight and minimalistic PHP framework for building elegant web applications</p>
 
     <div class="hero-buttons">
-      <button class="btn btn-primary">
+      <a href="#get-started" class="btn btn-primary">
         Get Started
-        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-left: 0.5rem;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="icon-right">
           <path d="M5 12h14"></path>
           <path d="m12 5 7 7-7 7"></path>
         </svg>
-      </button>
-      <button class="btn btn-outline">View on GitHub</button>
+      </a>
+      <a href="https://github.com/berramou/bare" class="btn btn-outline">View on GitHub</a>
     </div>
 
     <div class="code-block">
@@ -548,8 +152,8 @@ return static function (RouteBuilder $router): void {
 
     <div class="tabs">
       <div class="tab-list">
-        <div class="tab-trigger active" onclick="showTab('composer')">Using Git</div>
-        <div class="tab-trigger" onclick="showTab('manual')">Manual Download</div>
+        <button type="button" class="tab-trigger active" data-tab="composer">Using Git</button>
+        <button type="button" class="tab-trigger" data-tab="manual">Manual Download</button>
       </div>
 
       <div id="composer" class="tab-content active">
@@ -558,7 +162,7 @@ return static function (RouteBuilder $router): void {
 cd bare
 composer install</pre>
         </div>
-        <p style="margin: 1rem 0; color: var(--text-light);">
+        <p class="note">
           Then add a controller for your page:
         </p>
         <div class="code-block">
@@ -575,13 +179,13 @@ class HomeController extends BaseController
       </div>
 
       <div id="manual" class="tab-content">
-        <p style="margin-bottom: 1rem; color: var(--text-light);">
+        <p class="note-intro">
           Download the latest release from GitHub and extract it into your project:
         </p>
-        <div style="text-align: center; margin: 1rem 0;">
-          <button class="btn btn-primary">Download Latest Release</button>
+        <div class="centered">
+          <a href="https://github.com/berramou/bare" class="btn btn-primary">Download Latest Release</a>
         </div>
-        <p style="margin: 1rem 0; color: var(--text-light);">
+        <p class="note">
           Run <code>composer install</code>, then point your web root to <code>public/</code>:
         </p>
         <div class="code-block">
@@ -595,8 +199,8 @@ require_once __DIR__ . '/../vendor/autoload.php';
     </div>
 
     <div class="get-started-buttons">
-      <button class="btn btn-outline">Read Docs</button>
-      <button class="btn btn-primary">View Examples</button>
+      <a href="https://github.com/berramou/bare" class="btn btn-outline">Read Docs</a>
+      <a href="https://github.com/berramou/bare" class="btn btn-primary">View Examples</a>
     </div>
   </div>
 </section>
@@ -611,13 +215,13 @@ require_once __DIR__ . '/../vendor/autoload.php';
       </div>
 
       <div class="social-links">
-        <a href="#" class="social-icon">
+        <a href="https://github.com/berramou/bare" class="social-icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4"></path>
             <path d="M9 18c-4.51 2-5-2-7-2"></path>
           </svg>
         </a>
-        <a href="#" class="social-icon">
+        <a href="https://github.com/berramou/bare" class="social-icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path>
           </svg>
@@ -627,13 +231,13 @@ require_once __DIR__ . '/../vendor/autoload.php';
 
     <div class="footer-bottom">
       <div class="copyright">
-        &copy; <script>document.write(new Date().getFullYear())</script> Bare PHP Framework. All rights reserved.
+        &copy; <?= date('Y') ?> Bare PHP Framework. All rights reserved.
       </div>
 
       <div class="footer-links">
-        <a href="#" class="footer-link">Documentation</a>
-        <a href="#" class="footer-link">Contribute</a>
-        <a href="#" class="footer-link">License</a>
+        <a href="https://github.com/berramou/bare" class="footer-link">Documentation</a>
+        <a href="https://github.com/berramou/bare" class="footer-link">Contribute</a>
+        <a href="https://github.com/berramou/bare" class="footer-link">License</a>
         <div class="made-with-love">
           Made with
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="#ef4444" stroke="#ef4444" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="heart-icon">
@@ -646,25 +250,5 @@ require_once __DIR__ . '/../vendor/autoload.php';
   </div>
 </footer>
 
-<script>
-  // Simple tab functionality
-  function showTab(tabId) {
-    // Hide all tab contents
-    document.querySelectorAll('.tab-content').forEach(tab => {
-      tab.classList.remove('active');
-    });
-
-    // Deactivate all triggers
-    document.querySelectorAll('.tab-trigger').forEach(trigger => {
-      trigger.classList.remove('active');
-    });
-
-    // Show the selected tab content
-    document.getElementById(tabId).classList.add('active');
-
-    // Activate the clicked trigger
-    document.querySelector(`.tab-trigger[onclick="showTab('${tabId}')"]`).classList.add('active');
-  }
-</script>
 </body>
 </html>

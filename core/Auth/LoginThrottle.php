@@ -14,11 +14,10 @@ use RuntimeException;
  */
 class LoginThrottle
 {
-    private const MAX_ATTEMPTS = 5;
-    private const WINDOW_SECONDS = 900;
-
     public function __construct(
-        private readonly string $directory = __DIR__ . '/../../var/throttle'
+        private readonly string $directory = __DIR__ . '/../../var/throttle',
+        private readonly int $maxAttempts = 5,
+        private readonly int $windowSeconds = 900
     ) {
     }
 
@@ -40,11 +39,11 @@ class LoginThrottle
         flock($handle, LOCK_EX);
         [$count, $since] = json_decode((string) stream_get_contents($handle), true) ?: [0, time()];
 
-        if (time() - $since >= self::WINDOW_SECONDS) {
+        if (time() - $since >= $this->windowSeconds) {
             [$count, $since] = [0, time()];
         }
 
-        $allowed = $count < self::MAX_ATTEMPTS;
+        $allowed = $count < $this->maxAttempts;
         if ($allowed) {
             ftruncate($handle, 0);
             rewind($handle);

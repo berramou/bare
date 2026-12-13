@@ -6,6 +6,7 @@
     <file>routes</file>
     <file>scripts</file>
     <file>src</file>
+    <file>tests</file>
     <arg name="extensions" value="php"/>
     <arg value="p"/>
     <rule ref="PSR12"/>

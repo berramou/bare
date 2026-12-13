@@ -1,10 +1,16 @@
 {
   "name": "berramou/bare",
+  "license": "MIT",
   "description": "A lightweight and minimalistic PHP framework for building web applications with simplicity and elegance.",
   "autoload": {
     "psr-4": {
       "App\\": "src/",
       "Bare\\": "core/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
     }
   },
   "authors": [
@@ -24,9 +30,11 @@
     "vlucas/phpdotenv": "^5.6"
   },
   "require-dev": {
-    "squizlabs/php_codesniffer": "^3.12"
+    "squizlabs/php_codesniffer": "^3.12",
+    "phpunit/phpunit": "^11.5"
   },
   "scripts": {
+    "test": "phpunit",
     "lint": "phpcs",
     "lint:fix": "phpcbf"
   }
