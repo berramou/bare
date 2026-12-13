@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Controllers\AuthController;
 use App\Controllers\ExampleController;
 use App\Controllers\FormExampleController;
 use App\Controllers\HomeController;
 use App\Controllers\UserController;
+use Bare\Auth\Access;
 use Bare\Routing\RouteBuilder;
+use Psr\Container\ContainerInterface;
 
-return static function (RouteBuilder $router): void {
+return static function (RouteBuilder $router, ContainerInterface $container): void {
+    $access = $container->get(Access::class);
+
     // Home page.
     $router->get('/', [HomeController::class, 'index']);
 
@@ -19,7 +24,18 @@ return static function (RouteBuilder $router): void {
     $router->get('/form/example', [FormExampleController::class, 'form']);
     $router->post('/form/example', [FormExampleController::class, 'submit']);
 
-    // User creation.
-    $router->get('/user/create', [UserController::class, 'create']);
-    $router->post('/user/store', [UserController::class, 'store']);
+    // Login and logout.
+    $router->get('/login', [AuthController::class, 'showLogin']);
+    $router->post('/login', [AuthController::class, 'login']);
+    $router->post('/logout', [AuthController::class, 'logout']);
+
+    // Any logged in user.
+    $router->get('/account', [AuthController::class, 'account'])
+        ->middleware($access->authenticated());
+
+    // User creation, for users with the permission.
+    $router->get('/user/create', [UserController::class, 'create'])
+        ->middleware($access->can('user.create'));
+    $router->post('/user/store', [UserController::class, 'store'])
+        ->middleware($access->can('user.create'));
 };

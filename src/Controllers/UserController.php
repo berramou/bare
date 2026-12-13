@@ -31,7 +31,7 @@ class UserController extends BaseController
     }
 
     /**
-     * This endpoint is public: only expose what anyone may see.
+     * Requires the "user.list" permission, see routes/api.php.
      */
     public function index(): JsonResponse
     {

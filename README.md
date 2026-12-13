@@ -13,6 +13,7 @@
 - `.env` support for configuration
 - PSR-7 & PSR-15 middleware compatibility
 - CSRF protection on every POST/PUT/PATCH/DELETE request
+- Login, roles and per route permissions
 - Escaped form rendering and server side validation
 - Asset management for CSS, JS, and images
 
@@ -61,6 +62,43 @@ return static function (RouteBuilder $router): void {
     $router->get('/', [HomeController::class, 'index']);
 };
 ```
+
+---
+
+## 🔐 Users and permissions
+
+This part needs a database. Pages without access rules work without one.
+
+```bash
+php scripts/create_users_table.php
+php scripts/create_user.php          # first run: the superadmin, user 1
+php scripts/create_user.php admin    # another user with the "admin" role
+php scripts/create_user.php --demo   # test accounts, needs APP_DEBUG=true
+```
+
+Roles and their permissions are listed in `config/auth.php`. Logged in users also get
+the `authenticated` permissions, and user 1 is allowed everything.
+
+**Routes are public unless you add a rule:**
+
+```php
+return static function (RouteBuilder $router, ContainerInterface $container): void {
+    $access = $container->get(Access::class);
+
+    $router->get('/account', [AuthController::class, 'account'])
+        ->middleware($access->authenticated());
+
+    $router->get('/user/create', [UserController::class, 'create'])
+        ->middleware($access->can('user.create'));
+};
+```
+
+Protect the POST route as well as the page showing its form.
+In templates, use `$this->can('user.create')` and `$this->isLoggedIn()`.
+
+Anonymous visitors are redirected to `/login`, or get a 401 on `/api/` paths.
+Login is limited to 5 attempts per email and IP address every 15 minutes, counted in
+`var/`, which the web server must be able to write.
 
 ---
 

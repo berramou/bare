@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace Bare\DI;
 
+use Bare\Auth\Auth;
+use Bare\Auth\UserProvider;
 use Bare\Database\Database;
+use Bare\Security\Csrf;
 use Bare\Services\FlashMessageService;
 use Bare\Support\Env;
 use League\Container\Container;
@@ -25,6 +28,16 @@ class ContainerBuilder
         // "true" caches resolved objects, so services are shared.
         $container->delegate(new ReflectionContainer(true));
 
+        $auth = require __DIR__ . '/../../config/auth.php';
+        $container->addShared(
+            UserProvider::class,
+            static fn (): UserProvider => $container->get($auth['user_provider'])
+        );
+        $container->addShared(
+            Auth::class,
+            static fn (): Auth => new Auth($container->get(UserProvider::class), $auth['roles'])
+        );
+
         $container->addShared(
             Engine::class,
             static function () use ($container): Engine {
@@ -37,6 +50,16 @@ class ContainerBuilder
                     'flashMessages',
                     static fn (): array => $container->get(FlashMessageService::class)->all()
                 );
+
+                $templates->registerFunction(
+                    'isLoggedIn',
+                    static fn (): bool => $container->get(Auth::class)->check()
+                );
+                $templates->registerFunction(
+                    'can',
+                    static fn (string $permission): bool => $container->get(Auth::class)->can($permission)
+                );
+                $templates->registerFunction('csrfToken', Csrf::token(...));
 
                 return $templates;
             }

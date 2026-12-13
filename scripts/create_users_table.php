@@ -19,6 +19,15 @@ Dotenv::createImmutable(__DIR__ . '/..')->safeLoad();
 new Database();
 
 if (Capsule::schema()->hasTable('users')) {
+    // Upgrade a table created before roles existed.
+    if (!Capsule::schema()->hasColumn('users', 'role')) {
+        Capsule::schema()->table('users', static function (Blueprint $table): void {
+            $table->string('role')->default('authenticated');
+        });
+        echo "Added the role column to the users table.\n";
+        exit(0);
+    }
+
     echo "The users table already exists, nothing to do.\n";
     exit(0);
 }
@@ -28,6 +37,7 @@ Capsule::schema()->create('users', static function (Blueprint $table): void {
     $table->string('email')->unique();
     $table->string('name');
     $table->string('password');
+    $table->string('role')->default('authenticated');
     $table->timestamps();
 });
 
