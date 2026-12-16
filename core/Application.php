@@ -10,10 +10,13 @@ use Bare\Middleware\SessionMiddleware;
 use Bare\Routing\RouteBuilder;
 use Bare\Support\Env;
 use Dotenv\Dotenv;
+use Bare\Middleware\JsonBodyMiddleware;
 use Laminas\Diactoros\Response\HtmlResponse;
+use Laminas\Diactoros\Response\JsonResponse;
 use Laminas\Diactoros\ServerRequestFactory;
 use Laminas\HttpHandlerRunner\Emitter\SapiEmitter;
 use League\Container\Container;
+use League\Plates\Engine;
 use League\Route\Http\Exception as HttpException;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
@@ -58,6 +61,7 @@ class Application
         $this->container = ContainerBuilder::build();
         $this->router = new RouteBuilder($this->container, self::ROOT . '/routes');
         $this->router->middleware(new SessionMiddleware());
+        $this->router->middleware(new JsonBodyMiddleware());
         $this->router->middleware(new CsrfMiddleware());
     }
 
@@ -106,6 +110,7 @@ class Application
             return $this->router->dispatch($request);
         } catch (HttpException $e) {
             return $this->errorResponse(
+                $request,
                 $e->getStatusCode(),
                 $e->getMessage(),
                 $e->getHeaders()
@@ -114,24 +119,71 @@ class Application
             error_log((string) $e);
 
             return $this->errorResponse(
+                $request,
                 500,
                 $this->debug ? (string) $e : 'Internal Server Error'
             );
         }
     }
 
+    /**
+     * JSON for API clients. Otherwise the page of the site, if there is one.
+     *
+     * A site chooses the look of its error pages with the templates
+     * error/404.php (any status works) and error/default.php.
+     */
+    /**
+     * @param array<string, string[]> $headers
+     */
     private function errorResponse(
+        ServerRequestInterface $request,
         int $status,
         string $message,
         array $headers = []
-    ): HtmlResponse {
-        $html = sprintf(
-            '<!DOCTYPE html><title>Error %d</title><h1>Error %d</h1><pre>%s</pre>',
-            $status,
-            $status,
-            htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE)
-        );
+    ): ResponseInterface {
+        if ($this->wantsJson($request)) {
+            return new JsonResponse(['error' => $message], $status, $headers);
+        }
+
+        $html = $this->renderErrorPage($status, $message)
+            ?? sprintf(
+                '<!DOCTYPE html><title>Error %d</title><h1>Error %d</h1><pre>%s</pre>',
+                $status,
+                $status,
+                htmlspecialchars($message, ENT_QUOTES | ENT_SUBSTITUTE)
+            );
 
         return new HtmlResponse($html, $status, $headers);
+    }
+
+    private function wantsJson(ServerRequestInterface $request): bool
+    {
+        return str_starts_with($request->getUri()->getPath(), '/api/')
+            || str_contains($request->getHeaderLine('Accept'), 'application/json');
+    }
+
+    /**
+     * Returns null when no template exists, or when it fails: an error page
+     * must never turn into a second error.
+     */
+    private function renderErrorPage(int $status, string $message): ?string
+    {
+        try {
+            $templates = $this->container->get(Engine::class);
+
+            foreach (["error/$status", 'error/default'] as $template) {
+                if ($templates->exists($template)) {
+                    return $templates->render($template, [
+                        'status' => $status,
+                        'message' => $message,
+                        'debug' => $this->debug,
+                    ]);
+                }
+            }
+        } catch (Throwable $e) {
+            error_log((string) $e);
+        }
+
+        return null;
     }
 }

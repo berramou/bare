@@ -22,7 +22,23 @@ class Auth
     public const ROLE_ANONYMOUS = 'anonymous';
     public const ROLE_AUTHENTICATED = 'authenticated';
 
+    /**
+     * Longest password, in bytes, that bcrypt takes into account.
+     */
+    public const MAX_PASSWORD_BYTES = 72;
+
+    /**
+     * The hash of a random password, checked when the email is unknown.
+     */
+    private const DUMMY_HASH = '$2y$10$JLIwU1tjNKkrjDjIo7wdh.EoRA/ezlXKssXERE3mAefDyEwa1iruK';
+
     private const SESSION_KEY = 'auth_user_id';
+
+    /**
+     * Identifies the password the session was opened with. When the password
+     * changes, the session no longer matches and its owner is logged out.
+     */
+    private const PASSWORD_KEY = 'auth_password';
 
     private ?Authenticatable $user = null;
 
@@ -40,14 +56,11 @@ class Auth
     {
         $user = $this->users->findByEmail($email);
 
-        if ($user === null) {
-            // Spend the same time as a verification, to not reveal which emails exist.
-            password_hash($password, PASSWORD_DEFAULT);
+        // An unknown email is checked against a dummy hash, so the time spent
+        // does not reveal which emails exist.
+        $valid = password_verify($password, $user?->getPasswordHash() ?? self::DUMMY_HASH);
 
-            return false;
-        }
-
-        if (!password_verify($password, $user->getPasswordHash())) {
+        if ($user === null || !$valid) {
             return false;
         }
 
@@ -63,6 +76,7 @@ class Auth
         unset($_SESSION[Csrf::FIELD]);
 
         $_SESSION[self::SESSION_KEY] = $user->getAuthId();
+        $_SESSION[self::PASSWORD_KEY] = $this->fingerprint($user);
         $this->user = $user;
     }
 
@@ -81,7 +95,52 @@ class Auth
             return null;
         }
 
-        return $this->user ??= $this->users->findById((int) $id);
+        if ($this->user !== null) {
+            return $this->user;
+        }
+
+        $user = $this->users->findById((int) $id);
+        $opened = (string) ($_SESSION[self::PASSWORD_KEY] ?? '');
+
+        if ($user === null || !hash_equals($this->fingerprint($user), $opened)) {
+            // The user was deleted, or their password changed since this login.
+            unset($_SESSION[self::SESSION_KEY], $_SESSION[self::PASSWORD_KEY]);
+
+            return null;
+        }
+
+        return $this->user = $user;
+    }
+
+    /**
+     * Changes the password of the logged in user, after checking the current one.
+     *
+     * Every other session of the user ends, and this one gets a new id.
+     */
+    public function changePassword(string $current, string $new): bool
+    {
+        $user = $this->user();
+
+        if ($user === null || !password_verify($current, $user->getPasswordHash())) {
+            return false;
+        }
+
+        $this->users->updatePassword($user, password_hash($new, PASSWORD_DEFAULT));
+
+        // Load the user again: this session now belongs to the new password.
+        $fresh = $this->users->findById($user->getAuthId());
+        if ($fresh === null) {
+            return false;
+        }
+
+        $this->login($fresh);
+
+        return true;
+    }
+
+    private function fingerprint(Authenticatable $user): string
+    {
+        return hash('sha256', $user->getPasswordHash());
     }
 
     public function check(): bool

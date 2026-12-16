@@ -1,0 +1,11 @@
+parameters:
+    level: 6
+    paths:
+        - config
+        - core
+        - database
+        - public/index.php
+        - routes
+        - scripts
+        - src
+        - tests

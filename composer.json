@@ -34,18 +34,19 @@
     }
   ],
   "require": {
-    "php": ">=8.2",
-    "league/route": "^5.1",
+    "php": ">=8.3",
+    "illuminate/database": "^12.2",
     "laminas/laminas-diactoros": "^3.5",
     "laminas/laminas-httphandlerrunner": "^2.11",
     "league/container": "^4.2",
     "league/plates": "^3.6",
-    "illuminate/database": "^12.2",
+    "league/route": "^6.2",
     "vlucas/phpdotenv": "^5.6"
   },
   "require-dev": {
-    "squizlabs/php_codesniffer": "^3.12",
-    "phpunit/phpunit": "^11.5"
+    "phpstan/phpstan": "^2",
+    "phpunit/phpunit": "^11.5",
+    "squizlabs/php_codesniffer": "^3.12"
   },
   "config": {
     "sort-packages": true
@@ -62,12 +63,16 @@
     "lint:fix": "phpcbf",
     "post-create-project-cmd": [
       "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
-    ]
+    ],
+    "analyse": "phpstan analyse --memory-limit=512M",
+    "migrate": "@php scripts/migrate.php"
   },
   "scripts-descriptions": {
     "serve": "Start the PHP development server on http://localhost:8000",
     "test": "Run the PHPUnit tests",
     "lint": "Check the coding style (PSR-12)",
-    "lint:fix": "Fix the coding style automatically"
+    "lint:fix": "Fix the coding style automatically",
+    "analyse": "Run static analysis (PHPStan)",
+    "migrate": "Run the database migrations"
   }
 }

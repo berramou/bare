@@ -12,4 +12,9 @@ interface UserProvider
     public function findById(int $id): ?Authenticatable;
 
     public function findByEmail(string $email): ?Authenticatable;
+
+    /**
+     * Stores a new password hash (from password_hash) for the user.
+     */
+    public function updatePassword(Authenticatable $user, string $passwordHash): void;
 }

@@ -45,12 +45,12 @@ class ScriptsTest extends FeatureTestCase
         self::assertSame(2, User::query()->count());
     }
 
-    public function testTableScriptCanRunAgain(): void
+    public function testMigrateScriptHasNothingLeftToDo(): void
     {
-        [$status, $output] = $this->script('create_users_table.php');
+        [$status, $output] = $this->script('migrate.php');
 
         self::assertSame(0, $status);
-        self::assertStringContainsString('already exists', $output);
+        self::assertStringContainsString('Nothing to migrate', $output);
     }
 
     /**

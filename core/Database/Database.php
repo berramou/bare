@@ -12,7 +12,12 @@ use Illuminate\Database\Capsule\Manager as Capsule;
  */
 class Database
 {
-    public function __construct()
+    /**
+     * Connects Eloquent, and makes the connection available everywhere.
+     *
+     * Eloquent only opens the connection when the first query runs.
+     */
+    public static function boot(): void
     {
         $capsule = new Capsule();
         $capsule->addConnection([
@@ -27,7 +32,6 @@ class Database
             'prefix' => '',
         ]);
 
-        // Make this Capsule instance available globally.
         $capsule->setAsGlobal();
         $capsule->bootEloquent();
     }

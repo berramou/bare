@@ -82,6 +82,60 @@ class AuthController extends BaseController
         return $this->render('auth/account', ['user' => $this->auth->user()]);
     }
 
+    public function showPassword(): HtmlResponse
+    {
+        return $this->render('auth/password', ['form' => $this->createPasswordForm()]);
+    }
+
+    public function changePassword(ServerRequestInterface $request): HtmlResponse|RedirectResponse
+    {
+        $form = $this->createPasswordForm()->setData((array) $request->getParsedBody());
+        $valid = $form->validate();
+        [
+            'current_password' => $current,
+            'password' => $new,
+            'password_confirmation' => $confirmation,
+        ] = $form->getData();
+
+        if ($valid && $new !== $confirmation) {
+            $form->addError('password_confirmation', 'The passwords do not match.');
+        }
+
+        if ($valid && strlen($new) > Auth::MAX_PASSWORD_BYTES) {
+            $form->addError('password', 'This password is too long.');
+        }
+
+        if ($form->isValid()) {
+            // Someone holding a stolen session must not guess the password freely.
+            $key = 'password|' . $this->auth->user()?->getAuthId();
+            if (!$this->throttle->attempt($key)) {
+                $this->flashMessages->add(FlashMessageType::ERROR, 'Too many attempts. Try again later.');
+
+                return $this->render('auth/password', ['form' => $form], 429);
+            }
+
+            if ($this->auth->changePassword($current, $new)) {
+                $this->throttle->clear($key);
+                $this->flashMessages->add(FlashMessageType::SUCCESS, 'Your password was changed.');
+
+                return new RedirectResponse('/account');
+            }
+
+            $form->addError('current_password', 'The current password is wrong.');
+        }
+
+        return $this->render('auth/password', ['form' => $form], 422);
+    }
+
+    private function createPasswordForm(): Form
+    {
+        return (new Form())
+            ->addField('current_password', 'password', ['label' => 'Current password', 'required' => true])
+            ->addField('password', 'password', ['label' => 'New password', 'required' => true, 'min' => 8])
+            ->addField('password_confirmation', 'password', ['label' => 'New password again', 'required' => true])
+            ->addField('submit', 'submit', ['label' => 'Change password']);
+    }
+
     private function createForm(): Form
     {
         return (new Form())

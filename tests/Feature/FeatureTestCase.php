@@ -4,15 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-use App\Database\UsersTable;
 use App\Models\User;
 use Bare\Application;
 use Bare\Auth\LoginThrottle;
+use Bare\Database\Migrator;
 use Bare\Security\Csrf;
 use Illuminate\Database\Capsule\Manager as Capsule;
 use Laminas\Diactoros\ServerRequestFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\ServerRequestInterface;
 use Tests\Support\TemporaryDirectory;
 
 /**
@@ -30,7 +31,8 @@ abstract class FeatureTestCase extends TestCase
         new Application();
         // Start from an empty table, whatever the database engine.
         Capsule::schema()->dropIfExists('users');
-        UsersTable::migrate();
+        Capsule::schema()->dropIfExists('migrations');
+        (new Migrator(__DIR__ . '/../../database/migrations'))->run();
     }
 
     protected function tearDown(): void
@@ -76,22 +78,62 @@ abstract class FeatureTestCase extends TestCase
     /**
      * Posts a form, with a valid CSRF token.
      */
+    /**
+     * @param array<string, mixed> $data
+     */
     protected function post(string $path, array $data = []): ResponseInterface
     {
         return $this->request('POST', $path, $data + [Csrf::FIELD => Csrf::token()]);
     }
 
+    /**
+     * @param array<string, mixed>|null $body
+     * @param array<string, string> $headers
+     */
     protected function request(
         string $method,
         string $path,
         ?array $body = null,
         array $headers = []
     ): ResponseInterface {
+        $request = $this->newRequest($method, $path, $headers);
+
+        return $this->send($body === null ? $request : $request->withParsedBody($body));
+    }
+
+    /**
+     * Sends a JSON body, with a valid CSRF token in the header.
+     */
+    /**
+     * @param array<string, mixed>|string $payload
+     * @param array<string, string> $headers
+     */
+    protected function postJson(string $path, array|string $payload, array $headers = []): ResponseInterface
+    {
+        $request = $this->newRequest('POST', $path, $headers + [
+            'Content-Type' => 'application/json',
+            Csrf::HEADER => Csrf::token(),
+        ]);
+        $request->getBody()->write(is_string($payload) ? $payload : json_encode($payload, JSON_THROW_ON_ERROR));
+
+        return $this->send($request);
+    }
+
+    protected function send(ServerRequestInterface $request): ResponseInterface
+    {
         $app = new Application();
         // Keep login attempts out of the project's var/ directory.
         $throttle = new LoginThrottle($this->temporaryDirectory() . '/throttle');
         $app->getContainer()->addShared(LoginThrottle::class, static fn () => $throttle);
 
+        return $app->handle($request);
+    }
+
+    /**
+     * @param array<string, string> $headers
+     */
+    private function newRequest(string $method, string $path, array $headers): ServerRequestInterface
+    {
         $request = (new ServerRequestFactory())->createServerRequest(
             $method,
             'http://localhost' . $path,
@@ -101,7 +143,7 @@ abstract class FeatureTestCase extends TestCase
             $request = $request->withHeader($name, $value);
         }
 
-        return $app->handle($body === null ? $request : $request->withParsedBody($body));
+        return $request;
     }
 
     protected function createUser(

@@ -26,12 +26,18 @@ class Form
         'submit',
     ];
 
+    /** @var array<string, mixed> */
     private array $data = [];
 
+    /** @var array<string, string> */
     private array $errors = [];
 
+    /** @var array<string, array{type: string, options: array<string, mixed>}> */
     private array $fields = [];
 
+    /**
+     * @param array<string, mixed> $options
+     */
     public function addField(string $name, string $type, array $options = []): self
     {
         if (!in_array($type, self::TYPES, true)) {
@@ -45,6 +51,8 @@ class Form
 
     /**
      * Sets the submitted data. Keys that match no field are ignored.
+     *
+     * @param array<array-key, mixed> $data
      */
     public function setData(array $data): self
     {
@@ -96,11 +104,17 @@ class Form
         return $this->errors === [];
     }
 
+    /**
+     * @return array<string, string>
+     */
     public function getErrors(): array
     {
         return $this->errors;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     public function getData(): array
     {
         return $this->data;
@@ -124,6 +138,9 @@ class Form
         return $html;
     }
 
+    /**
+     * @param array<string, mixed> $options
+     */
     private function validateField(string $name, string $type, array $options): ?string
     {
         $value = $this->data[$name] ?? ($type === 'checkbox' ? [] : '');
@@ -170,6 +187,9 @@ class Form
         return null;
     }
 
+    /**
+     * @param array<string, mixed> $options
+     */
     private function renderField(string $name, string $type, array $options): string
     {
         $label = $this->escape($options['label'] ?? ucfirst($name));
@@ -198,6 +218,8 @@ class Form
             'radio', 'checkbox' => "<fieldset><legend>$label</legend>"
                 . $this->renderChoices($name, $type, $options['choices'] ?? [], $value, $required)
                 . '</fieldset>',
+            // addField() only accepts the types above, and submit is handled earlier.
+            default => throw new InvalidArgumentException("Unsupported field type: $type"),
         };
 
         if (isset($this->errors[$name])) {
@@ -207,6 +229,9 @@ class Form
         return "<div>$html</div>";
     }
 
+    /**
+     * @param array<int|string, string> $choices
+     */
     private function renderOptions(array $choices, mixed $value): string
     {
         $html = '';
@@ -222,6 +247,9 @@ class Form
         return $html;
     }
 
+    /**
+     * @param array<int|string, string> $choices
+     */
     private function renderChoices(
         string $name,
         string $type,

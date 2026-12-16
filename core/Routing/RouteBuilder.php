@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Bare\Routing;
 
+use Laminas\Diactoros\Response\HtmlResponse;
+use League\Plates\Engine;
+use League\Route\Route;
 use League\Route\Router;
 use League\Route\Strategy\ApplicationStrategy;
 use Psr\Container\ContainerInterface;
@@ -27,6 +30,21 @@ class RouteBuilder extends Router
         $this->setStrategy($strategy);
 
         $this->loadRoutes($routesDirectory);
+    }
+
+    /**
+     * A page that only shows a template, without a controller.
+     *
+     * @param array<string, mixed> $data Variables for the template.
+     */
+    public function view(string $path, string $template, array $data = []): Route
+    {
+        return $this->get(
+            $path,
+            fn (): HtmlResponse => new HtmlResponse(
+                $this->container->get(Engine::class)->render($template, $data)
+            )
+        );
     }
 
     /**

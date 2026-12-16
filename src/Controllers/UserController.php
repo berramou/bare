@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use App\Models\User;
+use Bare\Auth\Auth;
 use Bare\Controllers\BaseController;
 use Bare\Enum\FlashMessageType;
 use Bare\Forms\Form;
@@ -18,11 +19,6 @@ use Psr\Http\Message\ServerRequestInterface;
 
 class UserController extends BaseController
 {
-    /**
-     * Longest password, in bytes, that bcrypt takes into account.
-     */
-    private const MAX_PASSWORD_BYTES = 72;
-
     public function __construct(
         Engine $view,
         private readonly FlashMessageService $flashMessages
@@ -47,7 +43,7 @@ class UserController extends BaseController
     {
         $form = $this->createForm()->setData((array) $request->getParsedBody());
 
-        if ($form->validate() && strlen($form->getData()['password']) > self::MAX_PASSWORD_BYTES) {
+        if ($form->validate() && strlen($form->getData()['password']) > Auth::MAX_PASSWORD_BYTES) {
             $form->addError('password', 'This password is too long.');
         }
 
@@ -55,7 +51,7 @@ class UserController extends BaseController
             $data = $form->getData();
 
             try {
-                User::create([
+                User::query()->create([
                     'name' => $data['name'],
                     'email' => $data['email'],
                     'password' => password_hash($data['password'], PASSWORD_DEFAULT),

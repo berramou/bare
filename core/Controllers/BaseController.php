@@ -16,6 +16,9 @@ abstract class BaseController
     {
     }
 
+    /**
+     * @param array<string, mixed> $data Variables for the template.
+     */
     protected function render(
         string $template,
         array $data = [],

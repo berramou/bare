@@ -17,6 +17,9 @@ return static function (RouteBuilder $router, ContainerInterface $container): vo
     // Home page.
     $router->get('/', [HomeController::class, 'index']);
 
+    // A page that only shows a template.
+    $router->view('/about', 'about');
+
     // Controller with an injected service.
     $router->get('/example', [ExampleController::class, 'index']);
 
@@ -31,6 +34,11 @@ return static function (RouteBuilder $router, ContainerInterface $container): vo
 
     // Any logged in user.
     $router->get('/account', [AuthController::class, 'account'])
+        ->middleware($access->authenticated());
+
+    $router->get('/account/password', [AuthController::class, 'showPassword'])
+        ->middleware($access->authenticated());
+    $router->post('/account/password', [AuthController::class, 'changePassword'])
         ->middleware($access->authenticated());
 
     // User creation, for users with the permission.

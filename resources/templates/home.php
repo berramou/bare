@@ -80,7 +80,7 @@ return static function (RouteBuilder $router): void {
           </svg>
         </div>
         <h3>Lightweight</h3>
-        <p>No bloat, just the essentials for high performance applications</p>
+        <p>A small codebase and a handful of dependencies. Easy to read in an afternoon</p>
       </div>
 
       <!-- Feature 2 -->
@@ -90,8 +90,8 @@ return static function (RouteBuilder $router): void {
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
           </svg>
         </div>
-        <h3>Secure</h3>
-        <p>Built with security in mind to protect your applications</p>
+        <h3>Safe defaults</h3>
+        <p>CSRF protection, hashed passwords, escaped forms and security headers out of the box</p>
       </div>
 
       <!-- Feature 3 -->

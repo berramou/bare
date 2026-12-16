@@ -68,9 +68,8 @@ class ContainerBuilder
         );
 
         // The database is optional: pages that do not need one still work.
-        // Eloquent only connects when the first query runs.
         if (Env::get('DB_DATABASE') !== null) {
-            new Database();
+            Database::boot();
         }
 
         return $container;

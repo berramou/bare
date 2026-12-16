@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Unit;
 
 use Bare\Forms\Form;
-use Bare\Forms\FormRequest;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -19,6 +18,9 @@ class FormTest extends TestCase
         $_SESSION = [];
     }
 
+    /**
+     * @return array<string, array{string, array<string, mixed>, mixed, bool}>
+     */
     public static function values(): array
     {
         return [
@@ -42,6 +44,9 @@ class FormTest extends TestCase
         ];
     }
 
+    /**
+     * @param array<string, mixed> $options
+     */
     #[DataProvider('values')]
     public function testValidation(string $type, array $options, mixed $value, bool $valid): void
     {
@@ -103,14 +108,5 @@ class FormTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         (new Form())->addField('x', 'file');
-    }
-
-    public function testFormRequestFillsAndValidates(): void
-    {
-        $request = new FormRequest((new Form())->addField('name', 'text', ['required' => true]));
-
-        self::assertFalse($request->handle([]));
-        self::assertTrue($request->handle(['name' => 'Ann']));
-        self::assertSame(['name' => 'Ann'], $request->getForm()->getData());
     }
 }

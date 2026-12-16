@@ -8,9 +8,12 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 class RoutingTest extends FeatureTestCase
 {
+    /**
+     * @return list<array{string}>
+     */
     public static function publicPages(): array
     {
-        return [['/'], ['/example'], ['/form/example'], ['/login']];
+        return [['/'], ['/example'], ['/about'], ['/form/example'], ['/login']];
     }
 
     #[DataProvider('publicPages')]

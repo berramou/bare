@@ -5,18 +5,25 @@ Bare is a project template: to update, copy the changes you want into your proje
 
 ## [Unreleased]
 
-First public version.
+First public version. Requires PHP 8.3 or newer.
 
 ### Added
 - Routing with League Route; controllers and services are autowired and created on demand.
-- Plates templates, a layout, flash messages and error pages.
+- Plates templates, a layout and flash messages.
+- Error pages that a site can restyle (`error/404.php`, `error/default.php`), JSON errors for
+  `/api/` and `Accept: application/json`.
+- `$router->view('/about', 'about')` for pages without a controller.
+- JSON request bodies, read with `getParsedBody()`.
+- Password change at `/account/password`; it ends the user's other sessions.
+- A small migration runner (`composer migrate`, files in `database/migrations`).
 - Forms with escaped rendering and validation (`text`, `email`, `password`, `textarea`,
   `select`, `radio`, `checkbox`).
 - CSRF protection on every state changing request.
 - Optional login, roles and per route permissions, with a superadmin (user 1), a login
   throttle and a script to create users.
-- Optional database through Eloquent, for MySQL or SQLite.
+- Optional database through Eloquent, for MySQL 8.4 or newer, or SQLite.
 - Security headers and a Content-Security-Policy.
 - `APP_URL` setting and `url()` template function.
-- PHPUnit tests, PSR-12 code style, GitHub Actions on PHP 8.2 to 8.4 and MySQL 5.7 and 8.4.
+- PHPUnit tests, PSR-12 code style, PHPStan (`composer analyse`), GitHub Actions on PHP 8.3
+  to 8.5, and MySQL 8.4.
 - `composer serve` to start a local server.

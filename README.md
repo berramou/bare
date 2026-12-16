@@ -5,20 +5,21 @@ without the weight of Symfony or Laravel.
 
 Bare is a **project template, not a library**: you copy it and the code becomes yours.
 It is built from well-known packages (League Route, Container and Plates, Laminas Diactoros,
-Eloquent, phpdotenv) and about 1,100 lines of its own (comments included), in `core/`.
+Eloquent, phpdotenv) and about 1,400 lines of its own (comments included), in `core/`.
 
 **What you get:** routing, templates, dependency injection, forms with validation, CSRF
 protection, flash messages, optional login with roles and permissions, security headers
-and a Content-Security-Policy, error pages, and tests.
+and a Content-Security-Policy, error pages you can restyle, JSON request bodies, a small
+migration runner, tests and static analysis.
 
 **What you do not get:** an admin interface, a mailer, a queue, a cache, file uploads,
-or migrations beyond the users table. If you need these, use a full framework.
+or password reset by email. If you need these, use a full framework.
 
 ## Requirements
 
-- PHP 8.2 or newer, with the `mbstring` extension
+- PHP 8.3 or newer, with the `mbstring` extension
 - [Composer](https://getcomposer.org/)
-- A database (MySQL or SQLite) only if you use users or Eloquent models
+- A database (MySQL 8.4 or newer, or SQLite) only if you use users or Eloquent models
 
 ## Quick start
 
@@ -64,7 +65,8 @@ core/                The framework: application, routing, forms, auth, middlewar
 public/              The web root: index.php and assets (css, js, images)
 resources/templates/ Plates templates
 routes/              Route files: every *.php file here is loaded
-scripts/             Command line scripts (users table, create users)
+database/migrations/ Migration files, run with `composer migrate`
+scripts/             Command line scripts (migrate, create users)
 src/                 Your code: controllers, models, services
 tests/               PHPUnit tests
 var/                 Written at runtime (login attempts). Not in git.
@@ -74,11 +76,11 @@ var/                 Written at runtime (login attempts). Not in git.
 
 1. The web server sends the request to `public/index.php`.
 2. `Bare\Application` loads `.env`, builds the container and loads every file in `routes/`.
-3. Middleware runs: session, then CSRF check, then the access rule of the route if it has one.
+3. Middleware runs: session, JSON body, CSRF check, then the access rule of the route if it has one.
 4. The controller is created, with its constructor dependencies injected, and returns a response.
 5. Security headers are added and the response is sent.
-6. A missing page, a refused request or an exception becomes an error page, and exceptions are
-   logged with `error_log`.
+6. A missing page, a refused request or an exception becomes an error page (see below), and
+   exceptions are logged with `error_log`.
 
 ## Pages, controllers and routes
 
@@ -112,6 +114,30 @@ class AboutController extends BaseController
 
 Always escape values in templates with `$this->e()`.
 
+A page that only shows a template needs no controller:
+
+```php
+$router->view('/about', 'about');                       // resources/templates/about.php
+$router->view('/contact', 'contact', ['title' => 'Contact']);   // with variables
+```
+
+### Error pages
+
+A missing page, a refused request or a crash shows `resources/templates/error/default.php`.
+To restyle one status, add `error/404.php`, `error/403.php`, `error/500.php`, and so on: the
+template gets `$status`, `$message` and `$debug`. If an error page cannot be rendered (for
+example the database is down and the layout needs it), a plain page is sent instead.
+
+Requests under `/api/`, or that send `Accept: application/json`, get `{"error": "..."}`.
+
+### JSON requests
+
+A request with `Content-Type: application/json` is read like a form: use
+`$request->getParsedBody()`. The body must be a JSON object of at most 1 MB, or the answer
+is 400 (413 when too large). The CSRF token is still required, in the `X-CSRF-Token` header
+or the `csrf_token` field. This protects browsers that are logged in; it also means that
+a token-less script cannot call a session protected API.
+
 Services are injected the same way: add `ExampleService $service` to a controller
 constructor and it is created for you. See `src/Controllers/ExampleController.php`.
 
@@ -143,7 +169,7 @@ the `X-CSRF-Token` header. Get it with `Bare\Security\Csrf::token()`.
 This part is optional and needs a database.
 
 ```bash
-php scripts/create_users_table.php   # create the table, or add the role column
+composer migrate                     # create the users table (php scripts/migrate.php)
 php scripts/create_user.php          # first run: the superadmin, user 1
 php scripts/create_user.php admin    # another user, with the "admin" role
 php scripts/create_user.php --demo   # test accounts, only with APP_DEBUG=true
@@ -167,9 +193,29 @@ $router->get('/user/create', [UserController::class, 'create'])
 Protect the POST route as well as the page that shows its form. In templates, use
 `$this->can('user.create')` and `$this->isLoggedIn()`.
 
+Logged in users can change their password at `/account/password`. Changing it, or having it
+changed in the database, ends every other session of that user.
+
 Anonymous visitors are sent to `/login`, or get a 401 on `/api/` paths. Login is limited to
 5 attempts per email and IP address every 15 minutes. A site behind a proxy sees one IP address
 for everyone, so the limit then applies per email only.
+
+### Migrations
+
+A migration is a file in `database/migrations/` that returns a function receiving the schema
+builder. Files run once, in name order, and are recorded in a `migrations` table.
+
+```php
+// database/migrations/0002_create_posts_table.php
+return static function (Illuminate\Database\Schema\Builder $schema): void {
+    $schema->create('posts', static function ($table): void {
+        $table->increments('id');
+        $table->string('title');
+    });
+};
+```
+
+There is no rollback: to undo a change, write a new migration.
 
 ### Without a database or without users
 
@@ -188,8 +234,9 @@ and a Content-Security-Policy.
 The policy blocks inline scripts and styles: put them in files under `public/assets`.
 It is defined in `core/Application.php`.
 
-Not included: password reset, rate limiting beyond login, HSTS (set it at your web server,
-once the site is HTTPS only). To report a vulnerability, read [SECURITY.md](SECURITY.md).
+The login is a starting point, not a complete account system. There is no password reset
+by email, no email verification and no "remember me". Rate limiting only covers login and
+password change. HSTS is left to your web server, once the site is HTTPS only. To report a vulnerability, read [SECURITY.md](SECURITY.md).
 
 ## Deployment
 
@@ -198,6 +245,7 @@ once the site is HTTPS only). To report a vulnerability, read [SECURITY.md](SECU
 - Use real environment variables or a `.env` file that is not readable from the web, with
   `APP_DEBUG=false`.
 - Make `var/` writable by the web server.
+- Run `php scripts/migrate.php` whenever you deploy a new migration.
 - Apache works with the `.htaccess` in `public/`. For nginx, send every request that is not a
   file to `index.php`.
 
@@ -206,6 +254,7 @@ once the site is HTTPS only). To report a vulnerability, read [SECURITY.md](SECU
 ```bash
 composer test    # PHPUnit
 composer lint    # PSR-12 with PHP_CodeSniffer
+composer analyse # static analysis with PHPStan
 ```
 
 The tests run the whole application in memory, on a temporary SQLite database. To run them
@@ -216,7 +265,7 @@ TEST_DB_DRIVER=mysql TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=3306 \
 TEST_DB_DATABASE=bare_test TEST_DB_USERNAME=root TEST_DB_PASSWORD=secret composer test
 ```
 
-GitHub Actions runs both on PHP 8.2, 8.3 and 8.4, and on MySQL 5.7 and 8.4.
+GitHub Actions runs them on PHP 8.3, 8.4 and 8.5, and the tests on MySQL 8.4.
 
 ## Updating
 
@@ -226,7 +275,7 @@ and copy the changes you want into your project.
 ## Contributing
 
 Issues and pull requests are welcome. Keep the framework small: a new feature should be needed
-by most sites made of "a few pages". Run `composer lint` and `composer test` first, and add a test
+by most sites made of "a few pages". Run `composer lint`, `composer analyse` and `composer test` first, and add a test
 for what you change.
 
 ## License

@@ -20,7 +20,7 @@ use Dotenv\Dotenv;
 require_once __DIR__ . '/../vendor/autoload.php';
 
 Dotenv::createImmutable(__DIR__ . '/..')->safeLoad();
-new Database();
+Database::boot();
 
 $roles = (require __DIR__ . '/../config/auth.php')['roles'];
 
