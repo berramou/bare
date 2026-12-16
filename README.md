@@ -1,203 +1,234 @@
-# Bare Framework
+# Bare
 
-**Bare Framework** is a lightweight and minimalistic PHP framework designed for simplicity and speed. It provides essential features like routing, templating with Plates, and database handling with Eloquent ORM.
+A small PHP starter for websites that need a few pages, a form or two, and maybe a login,
+without the weight of Symfony or Laravel.
 
----
+Bare is a **project template, not a library**: you copy it and the code becomes yours.
+It is built from well-known packages (League Route, Container and Plates, Laminas Diactoros,
+Eloquent, phpdotenv) and about 1,100 lines of its own (comments included), in `core/`.
 
-## 🚀 Features
+**What you get:** routing, templates, dependency injection, forms with validation, CSRF
+protection, flash messages, optional login with roles and permissions, security headers
+and a Content-Security-Policy, error pages, and tests.
 
-- Simple routing system using `League\Route`
-- Lightweight templating with `Plates`
-- Eloquent ORM for database interactions
-- Dependency Injection with `League\Container`
-- `.env` support for configuration
-- PSR-7 & PSR-15 middleware compatibility
-- CSRF protection on every POST/PUT/PATCH/DELETE request
-- Login, roles and per route permissions
-- Escaped form rendering and server side validation
-- Asset management for CSS, JS, and images
+**What you do not get:** an admin interface, a mailer, a queue, a cache, file uploads,
+or migrations beyond the users table. If you need these, use a full framework.
 
----
+## Requirements
 
-## 📦 Installation
+- PHP 8.2 or newer, with the `mbstring` extension
+- [Composer](https://getcomposer.org/)
+- A database (MySQL or SQLite) only if you use users or Eloquent models
 
-### 1. Clone the repository
-```sh
-git clone https://github.com/berramou/bare.git
-cd bare
-```
-
-### 2. Install Lando (optional)
-Lando is recommended for an easy development environment setup.
-
-Check the [Lando documentation](https://docs.lando.dev/) for installation instructions.
-
-### 3. Install dependencies
-```sh
-lando composer install
-```
-
-### 4. Configure environment variables
-Copy `.env.example` to `.env` and update the database credentials as needed.
-The database is optional: remove the `DB_*` lines if your pages do not need one.
-Set `APP_DEBUG=true` locally to see error details. Never enable it in production.
-
-### 5. Start the development server
-```sh
-lando start
-```
-
----
-
-## 📜 Routing Example
-
-Routes are defined in the `/routes` directory (`web.php`, `api.php`, etc.).
-Controllers are only created when their route matches.
-
-```php
-use App\Controllers\HomeController;
-use Bare\Routing\RouteBuilder;
-
-return static function (RouteBuilder $router): void {
-    $router->get('/', [HomeController::class, 'index']);
-};
-```
-
----
-
-## 🔐 Users and permissions
-
-This part needs a database. Pages without access rules work without one.
+## Quick start
 
 ```bash
-php scripts/create_users_table.php
-php scripts/create_user.php          # first run: the superadmin, user 1
-php scripts/create_user.php admin    # another user with the "admin" role
-php scripts/create_user.php --demo   # test accounts, needs APP_DEBUG=true
+composer create-project berramou/bare my-site
+cd my-site
+composer serve
 ```
 
-Roles and their permissions are listed in `config/auth.php`. Logged in users also get
-the `authenticated` permissions, and user 1 is allowed everything.
+Open <http://localhost:8000>. `composer create-project` also copies `.env.example` to `.env`.
 
-**Routes are public unless you add a rule:**
+Or clone the repository instead:
+
+```bash
+git clone https://github.com/berramou/bare.git my-site
+cd my-site
+composer install
+cp .env.example .env
+composer serve
+```
+
+You can use [Lando](https://docs.lando.dev/) instead of `composer serve`: run `lando start`,
+then `lando composer install`, and open <https://bare.lndo.site>.
+
+## Configuration
+
+Settings are read from `.env`. A real environment variable wins over the file.
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `APP_DEBUG` | `false` | Show error details in the browser. Never enable it in production. |
+| `APP_URL` | empty | Public address, used by `$this->url()` to build full links. |
+| `DB_DRIVER` | `mysql` | `mysql` or `sqlite`. |
+| `DB_HOST`, `DB_PORT` | `127.0.0.1`, `3306` | Database server. |
+| `DB_DATABASE` | none | Database name, or the file for SQLite. **Without it, no database is used.** |
+| `DB_USERNAME`, `DB_PASSWORD` | none | Database credentials. |
+
+## Directory layout
+
+```
+config/auth.php      Roles and their permissions
+core/                The framework: application, routing, forms, auth, middleware
+public/              The web root: index.php and assets (css, js, images)
+resources/templates/ Plates templates
+routes/              Route files: every *.php file here is loaded
+scripts/             Command line scripts (users table, create users)
+src/                 Your code: controllers, models, services
+tests/               PHPUnit tests
+var/                 Written at runtime (login attempts). Not in git.
+```
+
+## How a request is handled
+
+1. The web server sends the request to `public/index.php`.
+2. `Bare\Application` loads `.env`, builds the container and loads every file in `routes/`.
+3. Middleware runs: session, then CSRF check, then the access rule of the route if it has one.
+4. The controller is created, with its constructor dependencies injected, and returns a response.
+5. Security headers are added and the response is sent.
+6. A missing page, a refused request or an exception becomes an error page, and exceptions are
+   logged with `error_log`.
+
+## Pages, controllers and routes
+
+A route is a URL, a controller class and a method. Controllers are only created when their
+route matches.
 
 ```php
+// routes/web.php
 return static function (RouteBuilder $router, ContainerInterface $container): void {
-    $access = $container->get(Access::class);
-
-    $router->get('/account', [AuthController::class, 'account'])
-        ->middleware($access->authenticated());
-
-    $router->get('/user/create', [UserController::class, 'create'])
-        ->middleware($access->can('user.create'));
+    $router->get('/about', [AboutController::class, 'index']);
 };
 ```
 
-Protect the POST route as well as the page showing its form.
-In templates, use `$this->can('user.create')` and `$this->isLoggedIn()`.
-
-Anonymous visitors are redirected to `/login`, or get a 401 on `/api/` paths.
-Login is limited to 5 attempts per email and IP address every 15 minutes, counted in
-`var/`, which the web server must be able to write.
-
----
-
-## 📌 Example: Creating a Controller, Route, and Form
-
-### 1. Create a Controller
-Create it in `src/Controllers`. Constructor dependencies are injected automatically.
+```php
+// src/Controllers/AboutController.php
+class AboutController extends BaseController
+{
+    public function index(): HtmlResponse
+    {
+        return $this->render('about', ['title' => 'About us']);
+    }
+}
+```
 
 ```php
-<?php
+<?php // resources/templates/about.php ?>
+<?php $this->layout('layouts/default', ['title' => $title]); ?>
 
-declare(strict_types=1);
+<h1><?= $this->e($title) ?></h1>
+```
 
-namespace App\Controllers;
+Always escape values in templates with `$this->e()`.
 
-use Bare\Controllers\BaseController;
-use Bare\Forms\Form;
-use Laminas\Diactoros\Response\HtmlResponse;
-use Laminas\Diactoros\Response\RedirectResponse;
-use Psr\Http\Message\ServerRequestInterface;
+Services are injected the same way: add `ExampleService $service` to a controller
+constructor and it is created for you. See `src/Controllers/ExampleController.php`.
 
-class ContactController extends BaseController
-{
-    public function show(): HtmlResponse
-    {
-        return $this->render('form/contact', ['form' => $this->createForm()]);
-    }
+## Forms
 
-    public function submit(ServerRequestInterface $request): HtmlResponse|RedirectResponse
-    {
-        $form = $this->createForm()->setData((array) $request->getParsedBody());
+```php
+$form = (new Form())
+    ->addField('name', 'text', ['label' => 'Name', 'required' => true, 'max' => 255])
+    ->addField('email', 'email', ['label' => 'Email', 'required' => true])
+    ->addField('submit', 'submit', ['label' => 'Send']);
 
-        if (!$form->validate()) {
-            return $this->render('form/contact', ['form' => $form], 422);
-        }
+$form->setData((array) $request->getParsedBody());
 
-        // Use $form->getData() here.
-
-        return new RedirectResponse('/contact');
-    }
-
-    private function createForm(): Form
-    {
-        return (new Form())
-            ->addField('name', 'text', ['label' => 'Name', 'required' => true, 'max' => 255])
-            ->addField('email', 'email', ['label' => 'Email', 'required' => true])
-            ->addField('submit', 'submit', ['label' => 'Submit']);
-    }
+if ($form->validate()) {
+    $data = $form->getData(); // Only the fields you declared.
 }
 ```
 
 Field types: `text`, `email`, `password`, `textarea`, `select`, `radio`, `checkbox`, `submit`.
 Options: `label`, `required`, `min`, `max`, `choices`.
+In a template, `<?= $form->render() ?>` prints the fields, escaped, with the CSRF token.
+See `src/Controllers/FormExampleController.php`.
 
-### 2. Define the Routes
-In `routes/web.php`:
+Every POST, PUT, PATCH and DELETE request must carry the token, in the `csrf_token` field or
+the `X-CSRF-Token` header. Get it with `Bare\Security\Csrf::token()`.
 
-```php
-$router->get('/contact', [ContactController::class, 'show']);
-$router->post('/contact', [ContactController::class, 'submit']);
+## Users and permissions
+
+This part is optional and needs a database.
+
+```bash
+php scripts/create_users_table.php   # create the table, or add the role column
+php scripts/create_user.php          # first run: the superadmin, user 1
+php scripts/create_user.php admin    # another user, with the "admin" role
+php scripts/create_user.php --demo   # test accounts, only with APP_DEBUG=true
 ```
 
-### 3. Create the Form View
-In `resources/templates/form/contact.php`:
+Roles and their permissions are in `config/auth.php`. Logged in users also get the
+`authenticated` permissions, and user 1 is allowed everything.
+
+**Routes are public unless you add a rule:**
 
 ```php
-<?php $this->layout('layouts/default', ['title' => 'Contact']); ?>
+$access = $container->get(Access::class);
 
-<form method="POST" action="/contact">
-    <?= $form->render() ?>
-</form>
+$router->get('/account', [AuthController::class, 'account'])
+    ->middleware($access->authenticated());
+
+$router->get('/user/create', [UserController::class, 'create'])
+    ->middleware($access->can('user.create'));
 ```
 
-`$form->render()` includes the CSRF token. For a hand written form or an AJAX call,
-send `Bare\Security\Csrf::token()` as the `csrf_token` field or the `X-CSRF-Token` header.
+Protect the POST route as well as the page that shows its form. In templates, use
+`$this->can('user.create')` and `$this->isLoggedIn()`.
 
----
+Anonymous visitors are sent to `/login`, or get a 401 on `/api/` paths. Login is limited to
+5 attempts per email and IP address every 15 minutes. A site behind a proxy sees one IP address
+for everyone, so the limit then applies per email only.
 
-## 🎯 Running & Testing the Application
+### Without a database or without users
 
-- Run `lando start` to start the development server.
-- Open your browser and visit `https://bare.lndo.site`.
+Nothing needs to be removed. Leave `DB_DATABASE` empty and pages without models work;
+the login routes and the user pages are then the only ones that fail. To drop them for good,
+delete the routes you do not want in `routes/`, then `AuthController`, `UserController`
+and their templates.
 
-For additional details, check the `src` folder for controllers, models, and services.
-Run the tests with `composer test`, and check the coding style (PSR-12) with `composer lint`.
-The tests use their own temporary SQLite database, so they need the `pdo_sqlite` extension.
+## Security
 
-Pages are sent with a strict Content-Security-Policy: put scripts and styles in files under
-`public/assets`, not inline. The policy is defined in `core/Application.php`.
+Out of the box, Bare escapes form output, checks CSRF tokens, hashes passwords with
+`password_hash`, starts sessions with `HttpOnly`, `SameSite=Lax` and strict mode, renews the
+session on login, and sends `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`
+and a Content-Security-Policy.
 
-To build full links, set `APP_URL` in `.env` and use `$this->url('/path')` in templates or
-`Bare\Support\Url::to('/path')` in PHP.
+The policy blocks inline scripts and styles: put them in files under `public/assets`.
+It is defined in `core/Application.php`.
 
----
+Not included: password reset, rate limiting beyond login, HSTS (set it at your web server,
+once the site is HTTPS only). To report a vulnerability, read [SECURITY.md](SECURITY.md).
 
-Happy coding! 🚀
+## Deployment
 
----
+- Point the web server's document root at `public/`, never at the project folder.
+- Run `composer install --no-dev --optimize-autoloader`.
+- Use real environment variables or a `.env` file that is not readable from the web, with
+  `APP_DEBUG=false`.
+- Make `var/` writable by the web server.
+- Apache works with the `.htaccess` in `public/`. For nginx, send every request that is not a
+  file to `index.php`.
 
-## 📄 License
+## Tests and code style
+
+```bash
+composer test    # PHPUnit
+composer lint    # PSR-12 with PHP_CodeSniffer
+```
+
+The tests run the whole application in memory, on a temporary SQLite database. To run them
+on MySQL, create an empty database whose name contains `test` (the tests drop tables), then:
+
+```bash
+TEST_DB_DRIVER=mysql TEST_DB_HOST=127.0.0.1 TEST_DB_PORT=3306 \
+TEST_DB_DATABASE=bare_test TEST_DB_USERNAME=root TEST_DB_PASSWORD=secret composer test
+```
+
+GitHub Actions runs both on PHP 8.2, 8.3 and 8.4, and on MySQL 5.7 and 8.4.
+
+## Updating
+
+Bare is a template: there is no framework update to install. Read the [CHANGELOG](CHANGELOG.md)
+and copy the changes you want into your project.
+
+## Contributing
+
+Issues and pull requests are welcome. Keep the framework small: a new feature should be needed
+by most sites made of "a few pages". Run `composer lint` and `composer test` first, and add a test
+for what you change.
+
+## License
 
 [MIT](LICENSE)

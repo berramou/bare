@@ -9,6 +9,7 @@ use App\Models\User;
 use Bare\Application;
 use Bare\Auth\LoginThrottle;
 use Bare\Security\Csrf;
+use Illuminate\Database\Capsule\Manager as Capsule;
 use Laminas\Diactoros\ServerRequestFactory;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\ResponseInterface;
@@ -24,20 +25,47 @@ abstract class FeatureTestCase extends TestCase
     protected function setUp(): void
     {
         $_SESSION = [];
-
-        // Each request builds a new Application, so the database must be a file.
-        $database = $this->temporaryDirectory() . '/database.sqlite';
-        touch($database);
-        $this->setEnv('DB_DATABASE', $database);
+        $this->configureDatabase();
 
         new Application();
+        // Start from an empty table, whatever the database engine.
+        Capsule::schema()->dropIfExists('users');
         UsersTable::migrate();
     }
 
     protected function tearDown(): void
     {
+        $this->setEnv('DB_DRIVER', 'sqlite');
         $this->setEnv('DB_DATABASE', ':memory:');
         $this->removeTemporaryDirectory();
+    }
+
+    /**
+     * SQLite in a temporary file by default. Set TEST_DB_DRIVER=mysql, and the
+     * TEST_DB_HOST, _PORT, _DATABASE, _USERNAME and _PASSWORD variables, to run
+     * on MySQL. The database name must contain "test": the tests drop tables.
+     */
+    private function configureDatabase(): void
+    {
+        if (getenv('TEST_DB_DRIVER') !== 'mysql') {
+            // Each request builds a new Application, so this must be a file.
+            $database = $this->temporaryDirectory() . '/database.sqlite';
+            touch($database);
+            $this->setEnv('DB_DRIVER', 'sqlite');
+            $this->setEnv('DB_DATABASE', $database);
+
+            return;
+        }
+
+        $name = (string) getenv('TEST_DB_DATABASE');
+        if (!str_contains($name, 'test')) {
+            self::fail('TEST_DB_DATABASE must contain "test", the tests drop tables.');
+        }
+
+        $this->setEnv('DB_DRIVER', 'mysql');
+        foreach (['HOST', 'PORT', 'DATABASE', 'USERNAME', 'PASSWORD'] as $setting) {
+            $this->setEnv("DB_$setting", (string) getenv("TEST_DB_$setting"));
+        }
     }
 
     protected function get(string $path): ResponseInterface
