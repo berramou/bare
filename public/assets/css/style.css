@@ -1,3 +1,19 @@
+/* The navigation of a logged in user: link and logout button on one line. */
+nav {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 1rem;
+}
+
+nav form {
+  margin: 0;
+}
+
+nav button {
+  margin: 0;
+}
+
 .error {
   color: red;
 }

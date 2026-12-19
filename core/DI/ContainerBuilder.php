@@ -49,6 +49,10 @@ class ContainerBuilder
                 );
                 $templates->registerFunction('url', Url::to(...));
                 $templates->registerFunction(
+                    'stylesheets',
+                    static fn (): array => (require __DIR__ . '/../../config/theme.php')['stylesheets']
+                );
+                $templates->registerFunction(
                     'flashMessages',
                     static fn (): array => $container->get(FlashMessageService::class)->all()
                 );

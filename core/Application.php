@@ -145,7 +145,7 @@ class Application
             return new JsonResponse(['error' => $message], $status, $headers);
         }
 
-        $html = $this->renderErrorPage($status, $message)
+        $html = $this->renderErrorPage($request, $status, $message)
             ?? sprintf(
                 '<!DOCTYPE html><title>Error %d</title><h1>Error %d</h1><pre>%s</pre>',
                 $status,
@@ -166,9 +166,18 @@ class Application
      * Returns null when no template exists, or when it fails: an error page
      * must never turn into a second error.
      */
-    private function renderErrorPage(int $status, string $message): ?string
-    {
+    private function renderErrorPage(
+        ServerRequestInterface $request,
+        int $status,
+        string $message
+    ): ?string {
         try {
+            // An unknown URL does not reach the session middleware. Resume the
+            // session of a visitor who has one, so the layout knows them.
+            if (isset($request->getCookieParams()[session_name()])) {
+                SessionMiddleware::start($request);
+            }
+
             $templates = $this->container->get(Engine::class);
 
             foreach (["error/$status", 'error/default'] as $template) {

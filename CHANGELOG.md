@@ -10,6 +10,7 @@ First public version. Requires PHP 8.3 or newer.
 ### Added
 - Routing with League Route; controllers and services are autowired and created on demand.
 - Plates templates, a layout and flash messages.
+- Simple.css 2.3.7 as the default style, listed in `config/theme.php`.
 - Error pages that a site can restyle (`error/404.php`, `error/default.php`), JSON errors for
   `/api/` and `Accept: application/json`.
 - `$router->view('/about', 'about')` for pages without a controller.

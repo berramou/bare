@@ -67,6 +67,18 @@ class RoutingTest extends FeatureTestCase
         }
     }
 
+    public function testLayoutLinksTheThemeStylesheets(): void
+    {
+        $html = (string) $this->get('/about')->getBody();
+        $theme = require __DIR__ . '/../../config/theme.php';
+
+        self::assertNotEmpty($theme['stylesheets']);
+        foreach ($theme['stylesheets'] as $stylesheet) {
+            self::assertStringContainsString('href="/assets' . $stylesheet . '"', $html);
+            self::assertFileExists(__DIR__ . '/../../public/assets' . $stylesheet);
+        }
+    }
+
     /**
      * The Content-Security-Policy blocks inline code, which would fail silently.
      */

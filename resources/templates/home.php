@@ -183,7 +183,7 @@ class HomeController extends BaseController
           Download the latest release from GitHub and extract it into your project:
         </p>
         <div class="centered">
-          <a href="https://github.com/berramou/bare" class="btn btn-primary">Download Latest Release</a>
+          <a href="https://github.com/berramou/bare/releases/latest" class="btn btn-primary">Download Latest Release</a>
         </div>
         <p class="note">
           Run <code>composer install</code>, then point your web root to <code>public/</code>:

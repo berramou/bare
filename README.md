@@ -41,8 +41,16 @@ cp .env.example .env
 composer serve
 ```
 
-You can use [Lando](https://docs.lando.dev/) instead of `composer serve`: run `lando start`,
-then `lando composer install`, and open <https://bare.lndo.site>.
+You can use [Lando](https://docs.lando.dev/) instead of `composer serve`. From a clone:
+
+```bash
+cp .env.example .env
+lando start
+lando composer install
+lando composer migrate   # only if you use users or models
+```
+
+Then open <https://bare.lndo.site>.
 
 ## Configuration
 
@@ -61,6 +69,7 @@ Settings are read from `.env`. A real environment variable wins over the file.
 
 ```
 config/auth.php      Roles and their permissions
+config/theme.php     Stylesheets of the layout
 core/                The framework: application, routing, forms, auth, middleware
 public/              The web root: index.php and assets (css, js, images)
 resources/templates/ Plates templates
@@ -163,6 +172,25 @@ See `src/Controllers/FormExampleController.php`.
 
 Every POST, PUT, PATCH and DELETE request must carry the token, in the `csrf_token` field or
 the `X-CSRF-Token` header. Get it with `Bare\Security\Csrf::token()`.
+
+## Styling
+
+The layout ships with [Simple.css](https://simplecss.org/) (MIT, about 3 KB gzipped), which styles
+plain HTML: no classes to add, and no build step. The stylesheets are listed in
+`config/theme.php`:
+
+```php
+return [
+    'stylesheets' => [
+        '/css/vendor/simple.min.css',   // remove this line to turn it off
+        '/css/style.css',               // your styles, loaded last
+    ],
+];
+```
+
+To use another framework, copy its CSS file into `public/assets/css/vendor/` and list it
+instead. Keep the files on your site: the Content-Security-Policy blocks stylesheets from a
+CDN. The home page does not use the layout, so it has its own stylesheet.
 
 ## Users and permissions
 

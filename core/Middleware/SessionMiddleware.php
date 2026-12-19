@@ -18,6 +18,13 @@ class SessionMiddleware implements MiddlewareInterface
         ServerRequestInterface $request,
         RequestHandlerInterface $handler
     ): ResponseInterface {
+        self::start($request);
+
+        return $handler->handle($request);
+    }
+
+    public static function start(ServerRequestInterface $request): void
+    {
         if (session_status() === PHP_SESSION_NONE) {
             session_start([
                 'cookie_httponly' => true,
@@ -26,7 +33,5 @@ class SessionMiddleware implements MiddlewareInterface
                 'use_strict_mode' => true,
             ]);
         }
-
-        return $handler->handle($request);
     }
 }
