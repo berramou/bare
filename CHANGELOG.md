@@ -5,6 +5,8 @@ Bare is a project template: to update, copy the changes you want into your proje
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-19
+
 First public version. Requires PHP 8.3 or newer.
 
 ### Added
@@ -28,3 +30,6 @@ First public version. Requires PHP 8.3 or newer.
 - PHPUnit tests, PSR-12 code style, PHPStan (`composer analyse`), GitHub Actions on PHP 8.3
   to 8.5, and MySQL 8.4.
 - `composer serve` to start a local server.
+
+[Unreleased]: https://github.com/berramou/bare/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/berramou/bare/releases/tag/v0.1.0
